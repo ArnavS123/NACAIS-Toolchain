@@ -1,0 +1,13 @@
+input x
+
+var xy = 23
+var xz = 5
+
+disp xy
+disp xz
+
+var y = xy+xz
+disp x
+
+var total = x + y
+disp total

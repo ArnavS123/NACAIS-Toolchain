@@ -1,0 +1,23 @@
+var xy = 23
+var xz = 5
+
+disp xy
+disp xz
+
+var x = xy+xz
+disp x
+
+var new  = x+xy
+var new2 = x+xz
+
+disp new
+disp new2
+
+disp ""
+
+var new3 = x+x
+disp new3
+var new3 = xy+xz
+disp new3
+
+var new4 = 8

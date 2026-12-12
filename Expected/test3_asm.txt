@@ -1,0 +1,28 @@
+addi x0, x7, 2
+addi x1, x7, 4
+bne  x0, x1, elif_1
+addi x2, x7, 5
+addi x3, x7, 0
+jal  x7, end_cond_1
+elif_1:
+beq  x0, x1, else_1
+addi x2, x7, 6
+addi x3, x7, 1
+jal  x7, end_cond_1
+else_1:
+addi x2, x7, 2
+addi x3, x7, 2
+end_cond_1:
+bne  x0, x1, elif_2
+addi x4, x7, 50
+addi x5, x7, 7
+jal  x7, end_cond_2
+elif_2:
+beq  x0, x1, else_2
+addi x4, x7, 60
+addi x5, x7, 8
+jal  x7, end_cond_2
+else_2:
+addi x4, x7, 20
+addi x5, x7, 9
+end_cond_2:

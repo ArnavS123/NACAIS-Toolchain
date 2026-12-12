@@ -1,0 +1,29 @@
+var a = 1
+var b=1
+var c = 0
+
+if a >b
+var c = 4
+endcond
+else
+var c = 7
+endcond
+
+disp c
+
+if a > b
+var c = 2
+endcond
+elif a < b
+var c = 3
+endcond
+elif a == b
+var c = 100
+endcond
+else
+var c = 101
+endcond
+
+disp c
+
+stop

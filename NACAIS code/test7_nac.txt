@@ -1,0 +1,15 @@
+var a = 0
+var b = 3
+var c = 2
+
+loop until a > b
+var a = a + 1
+var c = c * 2
+disp "a: " a
+disp "c: " c
+endloop
+
+disp "final a: " a
+disp "final c: " c
+
+stop

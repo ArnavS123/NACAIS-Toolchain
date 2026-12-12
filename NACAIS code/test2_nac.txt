@@ -1,0 +1,20 @@
+var x = 743
+var x2 = x + 2
+var x3 = 2 + x
+var x4 = x >> 3
+var x5 = x
+var x6 = x
+disp "x5 is " x5
+disp "x6 is " x6
+loop 2
+var x5 = x5 * 2
+var x6 = x6 * 3
+endloop
+var x = x & x
+var x = x | x
+disp "x is " x
+disp "x2 is " x2
+disp "x3 is " x3
+disp "x4 is " x4
+disp "x5 is " x5
+disp "x6 is " x6

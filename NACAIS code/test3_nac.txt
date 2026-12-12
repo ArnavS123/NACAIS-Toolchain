@@ -1,0 +1,42 @@
+var hi = 2
+var hello = 4
+
+
+if hi == hello
+var x = 5
+var xx = 0
+endcond
+
+elif hi != hello
+var x = 6
+var xx = 1
+endcond
+
+else
+var x = 2
+var xx = 2
+endcond
+
+
+if hi == hello
+var y = 50
+var yy = 7
+endcond
+
+elif hi != hello
+var y = 60
+var yy = 8
+endcond
+
+else
+var y = 20
+var yy = 9
+endcond
+
+
+disp hi
+disp hello
+disp "x is: " x
+disp "xx is: " xx
+disp "y is: " y
+disp "yy is: " yy

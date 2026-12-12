@@ -1,0 +1,18 @@
+addi x0, x7, 2
+addi x1, x7, 3
+addi x2, x7, 0
+addi x3, x7, 0
+blt  x0, x1, elif_1
+addi x2, x7, 4
+addi x3, x7, 1
+jal  x7, end_cond_1
+elif_1:
+bge  x0, x1, else_1
+addi x2, x7, 5
+addi x3, x7, 2
+jal  x7, end_cond_1
+else_1:
+addi x2, x7, 6
+addi x3, x7, 4
+end_cond_1:
+halt

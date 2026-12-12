@@ -1,0 +1,26 @@
+2 bytes - 16 bits
+instr[2:0] = ALUOp
+instr[4:3] = type (00 = R, 01 = I, 10 = B, 11 = LB/SB)
+instr[6:5] = misc (1 bit for branch or JAL (misc[0]) and 1 bit for LB or SB (misc[1]))
+instr[9:7] = rd (if type is 10, then this is for choosing branch type, if SB, then it's for imm)
+instr[12:10] = rs1
+instr[15:13] = rs2 (if type is 01 or 10 for JAL, then this is for imm [ONLY LB, NOT SB])
+
+All 1's means HALT
+
+Branch types: BEQ, BNE, BGT, BLT, BGE, BLE
+
+IMMs:
+R: {}
+I: {misc, rs2}
+B: {misc[1], rd}
+L: {misc[0], rs2, ALUOp}
+J: {rs2[1:0], rs1, ALUOp}
+S: {misc[0], rd, ALUOp}
+
+x7 is the zero register
+
+instr = {rs2, rs1, rd, misc, type, ALUOp}
+
+add x1, x0, x0 --> 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+addi x1, x0, 0 --> 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0

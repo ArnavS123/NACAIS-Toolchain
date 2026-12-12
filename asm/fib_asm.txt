@@ -1,0 +1,22 @@
+ADDI x3, x7, 15
+MUL  x2, x3, x3
+ADDI x2, x2, 8
+
+ADDI x0, x7, 0
+ADDI x1, x7, 1
+
+loop:
+ADD  x0, x0, x1
+ADD  x1, x0, x1
+BEQ  x1, x2, done
+JAL  x7, loop
+
+done:
+SB x0, 0(x7)
+SB x1, 1(x7)
+nop
+nop
+nop
+LB x4, 0(x7)
+LB x5, 1(x7)
+HALT

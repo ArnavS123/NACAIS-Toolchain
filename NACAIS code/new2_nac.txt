@@ -1,0 +1,8 @@
+var a = 0
+var b = 5
+
+loop until a > b
+input a
+var c = a+b
+disp c
+endloop

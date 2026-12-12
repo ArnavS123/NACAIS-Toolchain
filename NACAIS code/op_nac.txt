@@ -1,0 +1,30 @@
+var a = 2
+//var b=2
+input b
+var c = 0
+var d = 0
+
+if a >=b
+var c = 4
+var d = 1
+endcond
+elif a < b
+var c = 5
+var d = 2
+endcond
+elif a < b
+var c = 5
+var d = 3
+endcond
+else
+var c = 6
+var d = 4
+endcond
+
+disp c
+disp d
+
+stop
+
+var x = 40
+disp x
