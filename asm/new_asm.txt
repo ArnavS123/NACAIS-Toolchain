@@ -1,4 +1,4 @@
-addi x0, x7, 4
+addi x0, x7, 2
 addi x1, x7, 23
 addi x2, x7, 5
 add  x3, x1, x2

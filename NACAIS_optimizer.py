@@ -1,4 +1,4 @@
-def optimize(inlines):
+def optimize(inlines, optimize):
     lines = []
     for line in inlines:
         if line == "" or line.startswith("#") or line.startswith("//"):
@@ -7,7 +7,10 @@ def optimize(inlines):
             lines.append(line)
     cleanlines = rem_repeat(lines)
     oplines = conds(cleanlines)
-    return(oplines)
+    if optimize:
+        return(oplines)
+    else:
+        return(lines)
 
 # I also need to handle a case where if condA, elif condA
 # this only handles elif condA elif condA
@@ -44,6 +47,7 @@ def rem_repeat(lines):
     return(save)
 
 def conds(lines):
+    import re
     from NACAIS import identify_instr
     retlines = []
     inps = []
@@ -68,6 +72,13 @@ def conds(lines):
             retlines.append(line)
             ind += 1
             continue
+        match = re.match(r"^(?:var\s+)?(\w+)\s*=(?!=)\s*(.+)$", line.strip())
+        if match:
+            dest, rhs = match.groups()
+            sources = re.findall(r"\b[A-Za-z_]\w*\b", rhs)
+            if any(src in inps for src in sources):
+                if dest not in inps:
+                    inps.append(dest)
         if instr == "endcond":
             if problem is True:
                 retlines.append(line)

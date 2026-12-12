@@ -220,6 +220,8 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         var_name2 = match_assign.group(2)
         if var_name2 in vars:
             var_value = vars[var_name2]
+        elif op_bypass == True:
+            return("assign", None, None, None)
         else:
             print(f"Error: Variable '{var_name2}' not defined.")
             sys.exit(1)
@@ -235,6 +237,8 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             var_name = match_print.group(1)
             if var_name in vars:
                 print(vars[var_name])
+            elif op_bypass == True:
+                return("print", None, None, None)
             else:
                 print(f"Error: Variable '{var_name}' not defined.")
                 sys.exit(1)
@@ -246,6 +250,8 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             var_name = match_print.group(2)
             if var_name in vars:
                 print(match_print.group(1) + str(vars[var_name]))
+            elif op_bypass == True:
+                return("print", None, None, None)
             else:
                 print(f"Error: Variable '{var_name}' not defined.")
                 sys.exit(1)
@@ -266,9 +272,15 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             vars[var_name], instr_type = operate(vars[operand1], vars[operand2], op)
         else:
             if operand1 not in vars:
+                if op_bypass == True:
+                    _, instr_type = operate(0, 0, op)
+                    return(str('valid'+instr_type), None, None, None)
                 print(f"Error: Variable '{operand1}' not defined.")
                 sys.exit(1)
             if operand2 not in vars:
+                if op_bypass == True:
+                    _, instr_type = operate(0, 0, op)
+                    return(str('valid'+instr_type), None, None, None)
                 print(f"Error: Variable '{operand2}' not defined.")
                 sys.exit(1)
         this_reg = get_reg(var_name)
@@ -284,6 +296,9 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             vars[var_name], instr_type = operate(vars[operand1], operand2, op)
         else:
             if operand1 not in vars:
+                if op_bypass == True:
+                    _, instr_type = operate(0, 0, op)
+                    return(str('valid'+instr_type+'i1'), None, None, None)
                 print(f"Error: Variable '{operand1}' not defined.")
                 sys.exit(1)
         this_reg = get_reg(var_name)
@@ -298,6 +313,9 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             vars[var_name], instr_type = operate(operand1, vars[operand2], op)
         else:
             if operand2 not in vars:
+                if op_bypass == True:
+                    _, instr_type = operate(0, 0, op)
+                    return(str('valid'+instr_type+'i2'), None, None, None)
                 print(f"Error: Variable '{operand2}' not defined.")
                 sys.exit(1)
         this_reg = get_reg(var_name)
@@ -386,7 +404,7 @@ def remove_redundant_jumps(asm_lines):
 
     return(cleaned)
 
-def compile(input, output_asm):
+def compile(input, output_asm, optim):
     with open("NACAIS code/" + input, "r") as file:
         lines = file.readlines()
 
@@ -423,7 +441,7 @@ def compile(input, output_asm):
     global elseptr
     global has_else
     
-    lines = optimize(initlines)
+    lines = optimize(initlines, optim)
 
     for i, line in enumerate(lines):
         if line == "" or line.startswith("#") or line.startswith("//"):
@@ -641,7 +659,11 @@ def compile(input, output_asm):
     return
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) > 3:
         sys.exit(1)
 
-    compile(sys.argv[1], sys.argv[1].split("_nac.")[0] + "_asm.txt")
+    try:
+        optimization = "-O" == sys.argv[2]
+    except IndexError:
+        optimization = False
+    compile(sys.argv[1], sys.argv[1].split("_nac.")[0] + "_asm.txt", optimization)

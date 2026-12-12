@@ -2,7 +2,7 @@ addi x0, x7, 0
 addi x1, x7, 5
 lc_loop_1:
 bgt  x0, x1, lc_done_1
-addi x0, x7, 6
+addi x0, x7, 99
 add  x2, x0, x1
 jal  x7, lc_loop_1
 lc_done_1:

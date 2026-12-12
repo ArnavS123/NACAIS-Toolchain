@@ -1,0 +1,14 @@
+input x
+var x2 = x
+var five = 5
+
+if x2 == five
+var z = 2
+endcond
+else
+var z = 4
+endcond
+
+disp x
+disp x2
+disp z
