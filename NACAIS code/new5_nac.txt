@@ -1,0 +1,15 @@
+input x
+var a = 5
+var b = 10
+
+if a == b
+disp "A"
+endcond
+elif x == a
+disp "B"
+endcond
+else
+disp "C"
+endcond
+
+stop

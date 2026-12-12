@@ -5,45 +5,35 @@ def optimize(inlines, optimize):
             continue
         else:
             lines.append(line)
+    if not optimize:
+        return(lines)
     cleanlines = rem_repeat(lines)
     oplines = conds(cleanlines)
-    if optimize:
-        return(oplines)
-    else:
-        return(lines)
+    return(oplines)
 
-# Suggestion: I also need to handle a case where: if condA, elif condA
-# this only handles elif condA elif condA
 def rem_repeat(lines):
-    from NACAIS import identify_instr
     save = []
-    new = False
     culprit = []
     flag = False
     for line in lines:
-        instr, _, _, _ = identify_instr(line, None, None, True)
-        if line == "stop":
-            save.append(line)
-            break
+        instr = line.split()[0]
         if instr == "endcond":
-            new = False
             if flag == True:
                 flag = False
                 continue
-            flag = False
-        if instr[0:2] == "if" or instr[0:4] == "elif":
-            if instr[0:2] == "if":
-                new = True
+        if instr == "if" or instr == "elif":
+            if instr == "if":
                 culprit = []
-            if (not new and line in culprit) or flag == True:
+            condition = "".join(line.split(maxsplit=1)[1].split())
+            if (condition in culprit):
                 flag = True
             else:
                 save.append(line)
+                culprit.append(condition)
         else:
             if flag == True:
                 continue
             save.append(line)
-        culprit.append(line)
     return(save)
 
 def conds(lines):
@@ -55,15 +45,23 @@ def conds(lines):
     skip = False
     condmatch = False
     everskip = False
+    problem = False
     ind = 0
+    if any(line.split()[0] == "loop" for line in lines):
+        return(lines)
     while True:
         try:
             line = lines[ind]
         except IndexError:
             break
+        keyword = line.split()[0]
+        if incond is False:
+            skip = False
+        if incond == True and skip == True and problem == False:
+            if keyword != "if" and keyword != "elif" and keyword != "else" and keyword != "endcond":
+                ind += 1
+                continue
         instr, _, op1, op2 = identify_instr(line, None, None, True)
-        if "loop until" in line:
-            return(lines)
         if instr == "stop":
             retlines.append(line)
             break
@@ -95,6 +93,7 @@ def conds(lines):
         if instr[0:2] == "if":
             incond = True
             everskip = False
+            condmatch = False
             problem = False
         if incond is False:
             skip = False
@@ -104,7 +103,7 @@ def conds(lines):
                 skip = instr[4] != "T"
                 condmatch = not skip
             if line[0:4] == "elif":
-                skip = instr[6] != "T"
+                skip = everskip or instr[6] != "T"
                 condmatch = not skip
         else:
             problem = True
@@ -134,11 +133,3 @@ def conds(lines):
 
         ind += 1
     return(retlines)
-
-
-
-
-
-##### TODO #####
-# improve rem_repeat (suggestion above)
-# SSA
