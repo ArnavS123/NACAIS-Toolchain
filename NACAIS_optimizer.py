@@ -12,7 +12,7 @@ def optimize(inlines, optimize):
     else:
         return(lines)
 
-# I also need to handle a case where if condA, elif condA
+# Suggestion: I also need to handle a case where: if condA, elif condA
 # this only handles elif condA elif condA
 def rem_repeat(lines):
     from NACAIS import identify_instr
@@ -140,6 +140,5 @@ def conds(lines):
 
 
 ##### TODO #####
-# new_nac suffers, add if statements in NACAIS
-# amend makefile for optimizer
-# improve rem_repeat (suggestion)
+# improve rem_repeat (suggestion above)
+# SSA
