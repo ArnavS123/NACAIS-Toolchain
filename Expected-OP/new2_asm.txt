@@ -1,7 +1,0 @@
-addi x0, x7, 5
-lc_loop_1:
-bgt  x2, x0, lc_done_1
-addi x2, x7, 6
-add  x3, x2, x0
-jal  x7, lc_loop_1
-lc_done_1:

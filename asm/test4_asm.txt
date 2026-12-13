@@ -1,5 +1,2 @@
-addi x0, x7, 2
-addi x1, x7, 2
-addi x2, x7, 0
-addi x2, x7, 7
+addi x0, x7, 7
 halt

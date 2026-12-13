@@ -208,7 +208,7 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         curr_regs[this_reg] = (var_name, userinput)
         return("userinput", this_reg, None, userinput)
 
-    if match_assign := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(\d+)$", line):
+    if match_assign := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d+)$", line):
         var_name = match_assign.group(1)
         var_value = int(match_assign.group(2))
         vars[var_name] = var_value
@@ -287,7 +287,7 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         curr_regs[this_reg] = (var_name, vars[var_name])
         return(str('valid'+instr_type), this_reg, find_reg(operand1), find_reg(operand2))
 
-    if match_opi1 := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(.)(\3?)\s*(\d+)$", line):
+    if match_opi1 := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(.)(\3?)\s*(-?\d+)$", line):
         var_name = match_opi1.group(1)
         operand1 = match_opi1.group(2)
         op = match_opi1.group(3) + match_opi1.group(4)
@@ -304,7 +304,7 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         this_reg = get_reg(var_name)
         curr_regs[this_reg] = (var_name, vars[var_name])
         return(str('valid'+instr_type+'i1'), this_reg, find_reg(operand1), operand2)
-    if match_opi2 := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(\d+)\s*(.)(\3?)\s*([a-zA-Z_][a-zA-Z0-9_]*)$", line):
+    if match_opi2 := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d+)\s*(.)(\3?)\s*([a-zA-Z_][a-zA-Z0-9_]*)$", line):
         var_name = match_opi2.group(1)
         operand1 = int(match_opi2.group(2))
         op = match_opi2.group(3) + match_opi2.group(4)
