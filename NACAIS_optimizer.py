@@ -74,7 +74,7 @@ def conds(lines):
         if match:
             dest, rhs = match.groups()
             sources = re.findall(r"\b[A-Za-z_]\w*\b", rhs)
-            if any(src in inps for src in sources):
+            if problem is True or any(src in inps for src in sources):
                 if dest not in inps:
                     inps.append(dest)
         if instr == "endcond":

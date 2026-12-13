@@ -1,0 +1,15 @@
+input x
+var a = 5
+var b = 10
+var y = 0
+
+if x == a
+var y = 10
+endcond
+
+if y == b
+disp "y is 10"
+endcond
+
+stop
+disp "BAD"
