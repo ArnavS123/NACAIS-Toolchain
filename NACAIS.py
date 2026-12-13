@@ -374,7 +374,19 @@ def create_asm(instr, dest_reg, op1, op2, jumpval=0, bypass=False) -> str:
         if instr[-1] == "1":
             asm = "{this_instr}{es}x{dest_reg}, x{op1}, {value}".format(this_instr=instr[5:-1], es=extra_space, dest_reg=dest_reg, op1=op1, value=op2)
         if instr[-1] == "2":
-            asm = "{this_instr}{es}x{dest_reg}, x{op2}, {value}".format(this_instr=instr[5:-1], es=extra_space, dest_reg=dest_reg, op2=op2, value=op1)
+            operation = instr[5:-2]
+            if operation in ("sub", "sl", "sr"):
+                if dest_reg != op2:
+                    asm = f"addi x{dest_reg}, x7, {op1}\n{operation:<5}x{dest_reg}, x{dest_reg}, x{op2}"
+                elif operation == "sub":
+                    asm = f"sub  x{dest_reg}, x7, x{op2}\naddi x{dest_reg}, x{dest_reg}, {op1}"
+                else:
+                    if not available_regs:
+                        sys.exit("Error: Left-immediate shift requires a temporary register.")
+                    scratch = min(available_regs)
+                    asm = f"addi x{scratch}, x7, {op1}\n{operation:<5}x{dest_reg}, x{scratch}, x{op2}"
+            else:
+                asm = "{this_instr}{es}x{dest_reg}, x{op2}, {value}".format(this_instr=instr[5:-1], es=extra_space, dest_reg=dest_reg, op2=op2, value=op1)
 
     if instr == "ifs" or instr == "elifs" or instr == "loopcond":
         extra_space = "  "
@@ -404,6 +416,58 @@ def remove_redundant_jumps(asm_lines):
 
     return(cleaned)
 
+def compile_cond_chain(lines, start, asm):
+    incoming = vars.copy()
+    selected = incoming.copy()
+    taken = False
+    branches = []
+    i = start
+    _, _, num, _ = update_ptr("end_cond")
+    end_label = f"end_cond_{num}"
+    while True:
+        keyword = lines[i].split()[0]
+        _, name, num, _ = update_ptr(keyword)
+        label = None if keyword == "if" else f"{name}_{num}"
+        end = i + 1
+        while end < len(lines) and lines[end] != "endcond":
+            end += 1
+        if end == len(lines):
+            sys.exit("Error: Missing endcond.")
+        branches.append((i, end, label))
+        i = end + 1
+        if i == len(lines) or lines[i].split()[0] not in ("elif", "else"):
+            break
+    for j, (begin, end, label) in enumerate(branches):
+        vars.clear()
+        vars.update(incoming)
+        if label is not None:
+            asm.append(label + ":")
+        keyword = lines[begin].split()[0]
+        if keyword == "else":
+            active = not taken
+        else:
+            instr, dest_reg, op1, op2 = identify_instr(lines[begin])
+            active = not taken and instr.endswith("*True")
+            target = branches[j+1][2] if j+1 < len(branches) else end_label
+            asm.append(create_asm(instr.split("*")[0], dest_reg, op1, op2, target))
+        for line in lines[begin+1:end]:
+            if line.split()[0] == "stop":
+                sys.exit("Error: \"stop\" inside a conditional is not supported.")
+            instr, dest_reg, op1, op2 = identify_instr(line, False, not active and line.split()[0] == "disp")
+            asm.append(create_asm(instr, dest_reg, op1, op2))
+        if active:
+            selected = vars.copy()
+            taken = True
+        if j+1 < len(branches):
+            asm.append(f"jal  x7, {end_label}")
+    vars.clear()
+    vars.update(selected)
+    for reg, (name, value) in curr_regs.items():
+        if name in vars:
+            curr_regs[reg] = (name, vars[name])
+    asm.append(end_label + ":")
+    return(i)
+
 def compile(input, output_asm, optim):
     with open("NACAIS code/" + input, "r") as file:
         lines = file.readlines()
@@ -412,20 +476,13 @@ def compile(input, output_asm, optim):
     asm = []
     asmfinal = []
     savei = 0
-    savei_if = 0
     endi = 0
-    endi_if = 0
     loop_count = 0
     dont = False
-    sizecond = 0
-    sizeconds = []
-    anycond = False
-    current_has_else = False
     loopcond_savei = 0
     loopcond_endi = 0
     loopcond_num = 0
-    branch_taken = False
-    branch_active = False
+    skip_until = 0
     global vars
     global temp_vars
     global curr_regs
@@ -449,49 +506,16 @@ def compile(input, output_asm, optim):
         if line == "" or line.startswith("#") or line.startswith("//"):
             continue
 
-        if line.split()[0] == "disp" and savei_if != 0 and not branch_active:
-            instr, dest_reg, op1, op2 = identify_instr(line, False, True)
-        else:
-            instr, dest_reg, op1, op2 = identify_instr(line)
+        if i < skip_until:
+            continue
+        if line.split()[0] == "if":
+            skip_until = compile_cond_chain(lines, i, asm)
+            continue
 
-        if instr.startswith("ifs*"):
-            branch_taken = False
-            branch_active = instr.endswith("*True")
-            branch_taken = branch_active
-        elif instr.startswith("elifs*"):
-            branch_active = not branch_taken and instr.endswith("*True")
-            branch_taken = branch_taken or branch_active
-        elif instr == "elses":
-            branch_active = not branch_taken
-            branch_taken = True
-
-        if instr == "elses":
-            current_has_else = True
-
-        if (instr[0:2] == "if" and condstart[1] is False) or instr[0:4] == "elif" or instr[0:4] == "else":
-            condstart = (True, False)
-        if instr == "endcond":
-            condstart = (condstart[0], True)
-        if condstart[0] is True and condstart[1] is True and not (instr[0:4] == "elif" or instr[0:4] == "else" or instr == "endcond"):
-            _, name, val, _ = update_ptr("end_cond")
-            asm.append(f"{name}_{val}:")
-            condstart = (False, False)
-            sizeconds.append(sizecond)
-            has_else.append(current_has_else)
-            sizecond = 0
-            current_has_else = False
-        if (instr[0:2] == "if" and condstart[1] is False) or instr[0:4] == "elif" or instr[0:4] == "else":
-            condstart = (True, False)
+        instr, dest_reg, op1, op2 = identify_instr(line)
         if instr == "stop":
             asm.append("halt")
             break
-        done, ptrtype, ptrnum, updatesizecond = update_ptr(instr)
-        if done is True:
-            anycond = True
-            if ptrtype != "if":
-                asm.append(f"{ptrtype}_{ptrnum}:")
-        if updatesizecond is True:
-            sizecond += 1
 
         loop_ended = 0
 
@@ -562,111 +586,13 @@ def compile(input, output_asm, optim):
             loop_ended = 1
         ### LOOP (NUM)
 
-        ### IF
-        currelse = True if instr == "elses" else currelse
-        elsestop = False if instr[0:3] == "ifs" else elsestop
-        index = instr.find("*")
-        tf = True if instr[index+1:] == "True" and index != -1 else False
-        elsestop = True if tf is True else elsestop
-        latch = True if index != -1 and tf is False else latch
-        if instr == "endcond" and (latch is True or (currelse is True and elsestop is True)):
-            vars = temp_vars.copy()
-            curr_regs = temp_curr_regs.copy()
-            available_regs = temp_available_regs.copy()
-            reg_cntr = temp_reg_cntr
-        if instr == "endcond":
-            latch = False
-            currelse = False
-        instr = instr[:index] if index != -1 else instr
-        if instr == "ifs" or instr == "elifs" or instr == "elses":
-            savei_if = i
-        if instr == "endcond":
-            endi_if = i
-
-        if savei_if != 0 and endi_if != 0:
-            cond_lines = lines[savei_if:endi_if+1]
-            jlabel = "labelxyz"
-            for cond_line in cond_lines:
-                if cond_line.split()[0] == "disp":
-                    instr, dest_reg, op1, op2 = identify_instr(cond_line, False, True)
-                else:
-                    instr, dest_reg, op1, op2 = identify_instr(cond_line)
-                currelse = True if instr == "elses" else currelse
-                elsestop = False if instr[0:3] == "ifs" else elsestop
-                index = instr.find("*")
-                tf = True if instr[index+1:] == "True" and index != -1 else False
-                elsestop = True if tf is True else elsestop
-                latch = True if index != -1 and tf is False else latch
-                if instr == "endcond" and (latch is True or (currelse is True and elsestop is True)):
-                    vars = temp_vars.copy()
-                    curr_regs = temp_curr_regs.copy()
-                    available_regs = temp_available_regs.copy()
-                    reg_cntr = temp_reg_cntr
-                if instr == "endcond":
-                    latch = False
-                    if currelse is False:
-                        asm.append(f"jal  x7, end_cond_{endcondptr+1}")
-                    currelse = False
-                instr = instr[:index] if index != -1 else instr
-                asm.append(create_asm(instr, dest_reg, op1, op2, jlabel))
-            savei_if = 0
-            endi_if = 0
-        ### IF
-
-        if (savei_if == 0 and loopcond_savei == 0) and dont is False and loop_ended != 1:
+        if loopcond_savei == 0 and dont is False and loop_ended != 1:
             asm.append(create_asm(instr, dest_reg, op1, op2))
             dont = False
         else:
-            dont = True if savei_if != 0 or loopcond_savei != 0 else False
+            dont = loopcond_savei != 0
 
-        if latch is False and not (currelse is True and elsestop is True):
-            temp_vars = vars.copy()
-            temp_curr_regs = curr_regs.copy()
-            temp_available_regs = available_regs.copy()
-            temp_reg_cntr = reg_cntr
-
-    asm = [asm_line for asm_line in asm if asm_line]
-    cond_counter = 1
-    condptr = 0
-    elifcounter = 0
-    nlabelxyz = ""
-    specialcase = False
-    elseptr = 0
-
-    for i, line in enumerate(asm):
-        if anycond is True:
-            nlabelxyz = ""
-            if sizeconds[condptr] == 1: # if (only)
-                nlabelxyz = f"end_cond_{condptr+1}"
-                specialcase = True
-            if (sizeconds[condptr] != 1 and cond_counter == sizeconds[condptr]): # last
-                nlabelxyz = f"end_cond_{condptr+1}"
-            if re.match(r"^(b.+)labelxyz$", line):
-                if has_else[condptr] and cond_counter == sizeconds[condptr] - 1:
-                    nlabelxyz = f"else_{elseptr+1}"
-                elif cond_counter < sizeconds[condptr]:
-                    nlabelxyz = f"elif_{elifcounter+1}"
-                else:
-                    nlabelxyz = f"end_cond_{condptr+1}"
-            if match := re.match(r"^(b.+)labelxyz$", line):
-                was_last = cond_counter == sizeconds[condptr] or (has_else[condptr] and cond_counter == sizeconds[condptr] - 1)
-                line = match.group(1) + nlabelxyz
-                if nlabelxyz[0:4] == "else":
-                    _, _, _, _ = update_ptr("else")
-                if nlabelxyz[0:4] == "elif":
-                    elifcounter += 1
-                if was_last:
-                    condptr += 1
-                    if condptr == len(sizeconds):
-                        condptr -= 1
-                    cond_counter = 1
-                else:
-                    cond_counter += 1
-        asmfinal.append(line)
-        if anycond is True and specialcase is True:
-            if specialmatch := re.match(r"^(jal  x7,.+)$", line):
-                asmfinal.remove(specialmatch.group(1))
-                specialcase = False
+    asmfinal = [part for entry in asm for part in entry.splitlines() if part]
 
     asmfinal = remove_redundant_jumps(asmfinal)
 
