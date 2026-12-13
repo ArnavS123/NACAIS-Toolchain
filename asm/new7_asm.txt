@@ -1,0 +1,8 @@
+addi x0, x7, 5
+addi x1, x7, 5
+addi x2, x7, 10
+bne  x0, x1, else_1
+jal  x7, end_cond_1
+else_1:
+end_cond_1:
+halt

@@ -1,0 +1,18 @@
+input x
+var a = 5
+var b = 10
+
+if x == a
+disp "A"
+endcond
+elif a == b
+disp "B"
+endcond
+elif a != b
+disp "C"
+endcond
+else
+disp "D"
+endcond
+
+stop
