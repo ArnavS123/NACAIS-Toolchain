@@ -1,0 +1,30 @@
+input multiplier
+var base = 6
+var bonus = 4
+var score = 0
+
+if base < bonus
+    var total = base - bonus
+    var adjusted = total * 2
+    var score = adjusted + 5
+endcond
+
+elif base == bonus
+    var total = base + bonus
+    var adjusted = total * 3
+    var score = adjusted + 10
+endcond
+
+elif base > bonus
+    var total = base + bonus
+    var adjusted = total * 2
+    var score = adjusted + 5
+endcond
+
+else
+    var score = base + 1
+endcond
+
+var score = score * multiplier
+disp "Final score: " score
+stop

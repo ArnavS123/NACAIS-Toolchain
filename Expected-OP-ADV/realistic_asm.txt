@@ -1,0 +1,4 @@
+addi x0, x7, 3
+addi x1, x7, 25
+mul  x1, x1, x0
+halt

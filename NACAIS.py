@@ -205,7 +205,7 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False, op_vars=N
             return("userinput", None, None, var_name)
         else:
             this_reg = get_reg(var_name)
-            userinput = int(input(f"Enter value for variable {var_name}: "))
+            userinput = int(input() if not sys.stdin.isatty() else input(f"Enter value for variable {var_name}: "))
         values[var_name] = userinput
         # this_reg = get_reg(var_name)
         curr_regs[this_reg] = (var_name, userinput)

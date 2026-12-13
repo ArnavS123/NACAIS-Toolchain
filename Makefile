@@ -1,7 +1,7 @@
 PYTHON := python
 NACAIS := NACAIS.py
 
-TESTS := test test2 test3 test4 test5 test6 test7
+TESTS := test test2 test3 test4 test5 test6 test7 realistic
 
 # OPT=0: no optimization; OPT=1: normal optimization; OPT=2: full optimization.
 OPT ?= $(if $(filter -O% --output-sync%,$(MAKEFLAGS)),2,0)
@@ -26,7 +26,11 @@ test:
 	@powershell -NoProfile -Command \
 		"$$failed = $$false; \
 		foreach ($$t in '$(TESTS)'.Split(' ')) { \
-			& $(PYTHON) $(NACAIS) \"$${t}_nac.txt\" $(NACAIS_FLAGS) > \"Actual\$${t}_terminal.txt\"; \
+			if ($$t -eq 'realistic') { \
+				'3' | & $(PYTHON) $(NACAIS) \"$${t}_nac.txt\" $(NACAIS_FLAGS) > \"Actual\$${t}_terminal.txt\"; \
+			} else { \
+				& $(PYTHON) $(NACAIS) \"$${t}_nac.txt\" $(NACAIS_FLAGS) > \"Actual\$${t}_terminal.txt\"; \
+			}; \
 			if ($$LASTEXITCODE -ne 0) { \
 				Write-Host \"[FAIL] $$t NACAIS Execution\" -ForegroundColor Red; \
 				$$failed = $$true; \

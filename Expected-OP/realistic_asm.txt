@@ -1,0 +1,9 @@
+addi x0, x7, 3
+addi x1, x7, 6
+addi x2, x7, 4
+addi x3, x7, 0
+add  x4, x1, x2
+muli x5, x4, 2
+addi x3, x5, 5
+mul  x3, x3, x0
+halt
