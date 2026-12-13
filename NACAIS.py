@@ -424,6 +424,8 @@ def compile(input, output_asm, optim):
     loopcond_savei = 0
     loopcond_endi = 0
     loopcond_num = 0
+    branch_taken = False
+    branch_active = False
     global vars
     global temp_vars
     global curr_regs
@@ -447,11 +449,21 @@ def compile(input, output_asm, optim):
         if line == "" or line.startswith("#") or line.startswith("//"):
             continue
 
-        instr, dest_reg, op1, op2 = identify_instr(line)
+        if line.split()[0] == "disp" and savei_if != 0 and not branch_active:
+            instr, dest_reg, op1, op2 = identify_instr(line, False, True)
+        else:
+            instr, dest_reg, op1, op2 = identify_instr(line)
 
-        if instr == "stop":
-            asm.append("halt")
-            break
+        if instr.startswith("ifs*"):
+            branch_taken = False
+            branch_active = instr.endswith("*True")
+            branch_taken = branch_active
+        elif instr.startswith("elifs*"):
+            branch_active = not branch_taken and instr.endswith("*True")
+            branch_taken = branch_taken or branch_active
+        elif instr == "elses":
+            branch_active = not branch_taken
+            branch_taken = True
 
         if instr == "elses":
             current_has_else = True
@@ -470,7 +482,9 @@ def compile(input, output_asm, optim):
             current_has_else = False
         if (instr[0:2] == "if" and condstart[1] is False) or instr[0:4] == "elif" or instr[0:4] == "else":
             condstart = (True, False)
-
+        if instr == "stop":
+            asm.append("halt")
+            break
         done, ptrtype, ptrnum, updatesizecond = update_ptr(instr)
         if done is True:
             anycond = True
@@ -573,7 +587,10 @@ def compile(input, output_asm, optim):
             cond_lines = lines[savei_if:endi_if+1]
             jlabel = "labelxyz"
             for cond_line in cond_lines:
-                instr, dest_reg, op1, op2 = identify_instr(cond_line)
+                if cond_line.split()[0] == "disp":
+                    instr, dest_reg, op1, op2 = identify_instr(cond_line, False, True)
+                else:
+                    instr, dest_reg, op1, op2 = identify_instr(cond_line)
                 currelse = True if instr == "elses" else currelse
                 elsestop = False if instr[0:3] == "ifs" else elsestop
                 index = instr.find("*")

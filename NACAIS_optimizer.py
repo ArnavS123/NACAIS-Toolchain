@@ -80,6 +80,10 @@ def conds(lines):
         if instr == "endcond":
             if problem is True:
                 retlines.append(line)
+                if ind + 1 == len(lines) or (lines[ind+1].split()[0] != "elif" and lines[ind+1].split()[0] != "else"):
+                    incond = False
+                    problem = False
+                    skip = False
                 ind += 1
                 continue
             try:
@@ -90,46 +94,35 @@ def conds(lines):
             except IndexError:
                 ind += 1
                 continue
-        if instr[0:2] == "if":
+        if keyword == "if":
             incond = True
             everskip = False
             condmatch = False
             problem = False
-        if incond is False:
             skip = False
-        
-        if op1 not in inps and op2 not in inps:
-            if instr[0:2] == "if":
-                skip = instr[4] != "T"
-                condmatch = not skip
-            if line[0:4] == "elif":
-                skip = everskip or instr[6] != "T"
-                condmatch = not skip
-        else:
-            problem = True
-        if condmatch is True:
-            everskip = True
-
-        if instr[0:4] == "else":
+        if keyword == "if" or keyword == "elif":
             if everskip is True:
-                while line != "endcond":
-                    ind += 1
-                    try:
-                        line = lines[ind]
-                    except IndexError:
-                        break
-                continue
-            else:
+                skip = True
+            elif problem is True:
                 skip = False
-
-        if skip is False:
-            if instr[0:2] != "if" and instr[0:4] != "elif" and instr[0:4] != "else":
                 retlines.append(line)
-            elif instr[0:4] == "else" and problem is True:
+            elif op1 in inps or op2 in inps:
+                problem = True
+                skip = False
+                condmatch = False
+                if keyword == "elif":
+                    line = "if" + line[4:]
                 retlines.append(line)
             else:
-                if op1 in inps or op2 in inps:
-                    retlines.append(line)
-
+                skip = instr.split("*")[1] != "True"
+                condmatch = not skip
+                if condmatch is True:
+                    everskip = True
+        elif keyword == "else":
+            skip = everskip
+            if problem is True and skip is False:
+                retlines.append(line)
+        elif skip is False:
+            retlines.append(line)
         ind += 1
     return(retlines)
