@@ -30,18 +30,18 @@ test:
 			$$expected = ([string](Get-Content \"Expected\$${t}_terminal.txt\" -Raw)).TrimEnd(); \
 			$$actual = ([string](Get-Content \"Actual\$${t}_terminal.txt\" -Raw)).TrimEnd(); \
 			if ($$expected -eq $$actual) \
-				{ Write-Host \"[PASS] $$t Terminal Output\" -ForegroundColor Blue } \
+				{ Write-Host \"[PASS] $$t Terminal Output\" -ForegroundColor Green } \
 			else \
 				{ Write-Host \"[FAIL] $$t Terminal Output\" -ForegroundColor Red; $$failed = $$true }; \
 			if ((Get-FileHash \"$(EXPECTED_ASM)\$${t}_asm.txt\" -ErrorAction Stop).Hash -eq (Get-FileHash \"asm\$${t}_asm.txt\" -ErrorAction Stop).Hash) \
-				{ Write-Host \"[PASS] $$t Assembly Output\" -ForegroundColor Blue } \
+				{ Write-Host \"[PASS] $$t Assembly Output\" -ForegroundColor Green } \
 			else \
 				{ Write-Host \"[FAIL] $$t Assembly Output\" -ForegroundColor Red; $$failed = $$true }; \
 		}; \
 		if ($$failed) \
 			{ Write-Host ''; Write-Host 'SOME TESTS FAILED' -ForegroundColor Red; exit 1 } \
 		else \
-			{ Write-Host ''; Write-Host 'ALL TESTS PASSED' -ForegroundColor Green; exit 0 }"
+			{ Write-Host ''; Write-Host 'ALL TESTS PASSED' -ForegroundColor Blue; exit 0 }"
 
 test-both:
 	@$(MAKE) test OPT=0

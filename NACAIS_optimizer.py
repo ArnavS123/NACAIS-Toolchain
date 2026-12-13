@@ -66,7 +66,8 @@ def conds(lines):
             retlines.append(line)
             break
         if instr[0:9] == "userinput":
-            inps.append(op2)
+            if op2 not in inps:
+                inps.append(op2)
             retlines.append(line)
             ind += 1
             continue
@@ -77,6 +78,8 @@ def conds(lines):
             if problem is True or any(src in inps for src in sources):
                 if dest not in inps:
                     inps.append(dest)
+                elif dest in inps:
+                    inps.remove(dest)
         if instr == "endcond":
             if problem is True:
                 retlines.append(line)
