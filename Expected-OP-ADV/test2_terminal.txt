@@ -1,0 +1,8 @@
+x5 is 743
+x6 is 743
+x is 743
+x2 is 745
+x3 is 745
+x4 is 92
+x5 is 2972
+x6 is 6687

@@ -7,15 +7,16 @@ def optimize(inlines, optimize):
             continue
         else:
             lines.append(line)
-    if not optimize:
+    if optimize == 0:
         return(lines)
     cleanlines = rem_repeat(lines)
-    oplines = conds(cleanlines)
-    ssalines = ssa(oplines)
-    cpcflines = CPCF(ssalines)
-    cselines = CSE(cpcflines)
-    dcelines = DCE(cselines)
-    retlines = de_ssa(dcelines)
+    retlines = conds(cleanlines)
+    if optimize == 2:
+        ssalines = ssa(retlines)
+        cpflines = CPF(ssalines)
+        cselines = CSE(cpflines)
+        dcelines = DCE(cselines)
+        retlines = de_ssa(dcelines)
     return(retlines)
 
 def rem_repeat(lines):
@@ -48,6 +49,7 @@ def conds(lines):
     from NACAIS import identify_instr
     retlines = []
     inps = []
+    op_vars = {}
     incond = False
     skip = False
     condmatch = False
@@ -68,7 +70,7 @@ def conds(lines):
             if keyword != "if" and keyword != "elif" and keyword != "else" and keyword != "endcond":
                 ind += 1
                 continue
-        instr, _, op1, op2 = identify_instr(line, None, None, True)
+        instr, _, op1, op2 = identify_instr(line, None, None, True, op_vars=op_vars)
         if instr == "stop":
             retlines.append(line)
             break
@@ -244,7 +246,7 @@ def de_ssa(lines):
         retlines.append(line)
     return(retlines)
 
-def CPCF(lines):
+def CPF(lines):
     import re
     from NACAIS import operate
     retlines = []

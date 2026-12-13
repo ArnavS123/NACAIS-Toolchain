@@ -163,7 +163,8 @@ def cond_op_matcher(oper1, oper2, op, lc=False):
     sys.exit(1)
     return(None, False)
 
-def cond_matcher(cond, lc=False, op_bypass=False):
+def cond_matcher(cond, lc=False, op_bypass=False, op_vars=None):
+    values = vars if op_vars is None else op_vars
     tf = False
     type = None
     oper1 = None
@@ -174,7 +175,7 @@ def cond_matcher(cond, lc=False, op_bypass=False):
     #     oper1 = match_digit.group(1)
     #     oper2 = match_digit.group(4)
     #     op = match_digit.group(2) + match_digit.group(3)
-    #     if oper1 in vars:
+    #     if oper1 in values:
     #         type, tf = cond_op_matcher(oper1, oper2, op)
 
     if match_var := re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*)\s*(.)(.?)\s*([a-zA-Z_][a-zA-Z0-9_]*)$", cond):
@@ -184,26 +185,28 @@ def cond_matcher(cond, lc=False, op_bypass=False):
             op = match_var.group(2)
         else:
             op = match_var.group(2) + match_var.group(3)
-        if oper1 in vars and oper2 in vars:
-            type, tf = cond_op_matcher(vars[oper1], vars[oper2], op, lc)
+        if oper1 in values and oper2 in values:
+            type, tf = cond_op_matcher(values[oper1], values[oper2], op, lc)
     
     if op_bypass is True:
         return(type, tf, oper1, oper2)
     else:
         return(type, tf, get_reg(oper1), get_reg(oper2))
 
-def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
+def identify_instr(line, retvars=False, bypass=False, op_bypass=False, op_vars=None) -> str:
+    values = vars if op_vars is None else op_vars
     if match_input := re.match(r"^input\s+([a-zA-Z_][a-zA-Z0-9_]*)$", line):
         var_name = match_input.group(1)
         if bypass == True:
             this_reg = get_reg(var_name)
-            userinput = vars[var_name]
+            userinput = values[var_name]
         elif op_bypass == True:
+            values.pop(var_name, None)
             return("userinput", None, None, var_name)
         else:
             this_reg = get_reg(var_name)
             userinput = int(input(f"Enter value for variable {var_name}: "))
-        vars[var_name] = userinput
+        values[var_name] = userinput
         # this_reg = get_reg(var_name)
         curr_regs[this_reg] = (var_name, userinput)
         return("userinput", this_reg, None, userinput)
@@ -211,21 +214,26 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
     if match_assign := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d+)$", line):
         var_name = match_assign.group(1)
         var_value = int(match_assign.group(2))
-        vars[var_name] = var_value
+        values[var_name] = var_value
+        if op_bypass == True:
+            return("assign", None, None, var_value)
         this_reg = get_reg(var_name)
         curr_regs[this_reg] = (var_name, var_value)
         return("assign", this_reg, None, var_value)
     if match_assign := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([a-zA-Z_][a-zA-Z0-9_]*)$", line):
         var_name = match_assign.group(1)
         var_name2 = match_assign.group(2)
-        if var_name2 in vars:
-            var_value = vars[var_name2]
+        if var_name2 in values:
+            var_value = values[var_name2]
         elif op_bypass == True:
+            values.pop(var_name, None)
             return("assign", None, var_name, var_name2)
         else:
             print(f"Error: Variable '{var_name2}' not defined.")
             sys.exit(1)
-        vars[var_name] = var_value
+        values[var_name] = var_value
+        if op_bypass == True:
+            return("assign", None, None, var_value)
         this_reg = get_reg(var_name)
         curr_regs[this_reg] = (var_name, var_value)
         return("assign", this_reg, None, var_value)
@@ -235,8 +243,8 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             return("print", None, None, None)
         else:
             var_name = match_print.group(1)
-            if var_name in vars:
-                print(vars[var_name])
+            if var_name in values:
+                print(values[var_name])
             elif op_bypass == True:
                 return("print", None, None, None)
             else:
@@ -248,8 +256,8 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
             return("print", None, None, None)
         else:
             var_name = match_print.group(2)
-            if var_name in vars:
-                print(match_print.group(1) + str(vars[var_name]))
+            if var_name in values:
+                print(match_print.group(1) + str(values[var_name]))
             elif op_bypass == True:
                 return("print", None, None, None)
             else:
@@ -268,23 +276,27 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         operand1 = match_op.group(2)
         op = match_op.group(3) + match_op.group(4)
         operand2 = match_op.group(5)
-        if operand1 in vars and operand2 in vars:
-            vars[var_name], instr_type = operate(vars[operand1], vars[operand2], op)
+        if operand1 in values and operand2 in values:
+            values[var_name], instr_type = operate(values[operand1], values[operand2], op)
         else:
-            if operand1 not in vars:
+            if operand1 not in values:
                 if op_bypass == True:
+                    values.pop(var_name, None)
                     _, instr_type = operate(0, 0, op)
                     return(str('valid'+instr_type), None, None, None)
                 print(f"Error: Variable '{operand1}' not defined.")
                 sys.exit(1)
-            if operand2 not in vars:
+            if operand2 not in values:
                 if op_bypass == True:
+                    values.pop(var_name, None)
                     _, instr_type = operate(0, 0, op)
                     return(str('valid'+instr_type), None, None, None)
                 print(f"Error: Variable '{operand2}' not defined.")
                 sys.exit(1)
+        if op_bypass == True:
+            return(str('valid'+instr_type), None, None, None)
         this_reg = get_reg(var_name)
-        curr_regs[this_reg] = (var_name, vars[var_name])
+        curr_regs[this_reg] = (var_name, values[var_name])
         return(str('valid'+instr_type), this_reg, find_reg(operand1), find_reg(operand2))
 
     if match_opi1 := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(.)(\3?)\s*(-?\d+)$", line):
@@ -292,34 +304,40 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         operand1 = match_opi1.group(2)
         op = match_opi1.group(3) + match_opi1.group(4)
         operand2 = int(match_opi1.group(5))
-        if operand1 in vars:
-            vars[var_name], instr_type = operate(vars[operand1], operand2, op)
+        if operand1 in values:
+            values[var_name], instr_type = operate(values[operand1], operand2, op)
         else:
-            if operand1 not in vars:
+            if operand1 not in values:
                 if op_bypass == True:
+                    values.pop(var_name, None)
                     _, instr_type = operate(0, 0, op)
                     return(str('valid'+instr_type+'i1'), None, None, None)
                 print(f"Error: Variable '{operand1}' not defined.")
                 sys.exit(1)
+        if op_bypass == True:
+            return(str('valid'+instr_type+'i1'), None, None, None)
         this_reg = get_reg(var_name)
-        curr_regs[this_reg] = (var_name, vars[var_name])
+        curr_regs[this_reg] = (var_name, values[var_name])
         return(str('valid'+instr_type+'i1'), this_reg, find_reg(operand1), operand2)
     if match_opi2 := re.match(r"^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d+)\s*(.)(\3?)\s*([a-zA-Z_][a-zA-Z0-9_]*)$", line):
         var_name = match_opi2.group(1)
         operand1 = int(match_opi2.group(2))
         op = match_opi2.group(3) + match_opi2.group(4)
         operand2 = match_opi2.group(5)
-        if operand2 in vars:
-            vars[var_name], instr_type = operate(operand1, vars[operand2], op)
+        if operand2 in values:
+            values[var_name], instr_type = operate(operand1, values[operand2], op)
         else:
-            if operand2 not in vars:
+            if operand2 not in values:
                 if op_bypass == True:
+                    values.pop(var_name, None)
                     _, instr_type = operate(0, 0, op)
                     return(str('valid'+instr_type+'i2'), None, None, None)
                 print(f"Error: Variable '{operand2}' not defined.")
                 sys.exit(1)
+        if op_bypass == True:
+            return(str('valid'+instr_type+'i2'), None, None, None)
         this_reg = get_reg(var_name)
-        curr_regs[this_reg] = (var_name, vars[var_name])
+        curr_regs[this_reg] = (var_name, values[var_name])
         return(str('valid'+instr_type+'i2'), this_reg, operand1, find_reg(operand2))
     
     if match_loopnum := re.match(r"^loop\s+(\d+)$", line):
@@ -328,7 +346,7 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
     
     if match_loopcond := re.match(r"^loop\s+until\s+(.+)$", line):
         condition = match_loopcond.group(1)
-        type, tf, op1, op2 = cond_matcher(condition, True)
+        type, tf, op1, op2 = cond_matcher(condition, True, op_bypass, op_vars)
         if retvars is True:
             return(tf, type, op1, op2,)
         else:
@@ -339,11 +357,11 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
     
     if match_ifs := re.match(r"^if\s+(.+)$", line):
         condition = match_ifs.group(1)
-        type, tf, op1, op2 = cond_matcher(condition, False, op_bypass)
+        type, tf, op1, op2 = cond_matcher(condition, False, op_bypass, op_vars)
         return("ifs*"+str(tf), type, op1, op2)
     if match_elifs := re.match(r"^elif\s+(.+)$", line):
         condition = match_elifs.group(1)
-        type, tf, op1, op2 = cond_matcher(condition, False, op_bypass)
+        type, tf, op1, op2 = cond_matcher(condition, False, op_bypass, op_vars)
         return("elifs*"+str(tf), type, op1, op2)
     if match_elses := re.match(r"^else$", line):
         return("elses", None, None, None)
@@ -602,11 +620,15 @@ def compile(input, output_asm, optim):
     return
 
 if __name__ == "__main__":
-    if len(sys.argv) > 3:
+    if len(sys.argv) != 2 and len(sys.argv) != 3:
         sys.exit(1)
 
-    try:
-        optimization = "-O" == sys.argv[2]
-    except IndexError:
-        optimization = False
+    optimization = 0
+    if len(sys.argv) == 3:
+        if sys.argv[2] == "-o":
+            optimization = 1
+        elif sys.argv[2] == "-O":
+            optimization = 2
+        else:
+            sys.exit("Error: Unknown optimization flag. Only -o or -O allowed.")
     compile(sys.argv[1], sys.argv[1].split("_nac.")[0] + "_asm.txt", optimization)
