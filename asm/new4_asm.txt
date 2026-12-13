@@ -1,5 +1,5 @@
-addi x0, x7, 5
-addi x1, x7, 5
+addi x0, x7, 6
+addi x1, x7, 6
 addi x2, x7, 5
 bne  x1, x2, else_1
 addi x3, x7, 2

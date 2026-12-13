@@ -57,7 +57,7 @@ def conds(lines):
         keyword = line.split()[0]
         if incond is False:
             skip = False
-        if incond == True and skip == True and problem == False:
+        if incond == True and skip == True:
             if keyword != "if" and keyword != "elif" and keyword != "else" and keyword != "endcond":
                 ind += 1
                 continue
@@ -78,11 +78,12 @@ def conds(lines):
             if problem is True or any(src in inps for src in sources):
                 if dest not in inps:
                     inps.append(dest)
-                elif dest in inps:
-                    inps.remove(dest)
+            elif dest in inps:
+                inps.remove(dest)
         if instr == "endcond":
             if problem is True:
-                retlines.append(line)
+                if skip is False:
+                    retlines.append(line)
                 if ind + 1 == len(lines) or (lines[ind+1].split()[0] != "elif" and lines[ind+1].split()[0] != "else"):
                     incond = False
                     problem = False
@@ -107,8 +108,15 @@ def conds(lines):
             if everskip is True:
                 skip = True
             elif problem is True:
-                skip = False
-                retlines.append(line)
+                if op1 in inps or op2 in inps:
+                    skip = False
+                    retlines.append(line)
+                elif instr.split("*")[1] == "True":
+                    skip = False
+                    everskip = True
+                    retlines.append("else")
+                else:
+                    skip = True
             elif op1 in inps or op2 in inps:
                 problem = True
                 skip = False
