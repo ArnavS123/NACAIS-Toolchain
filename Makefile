@@ -19,7 +19,7 @@ else
     $(error Invalid OPT=$(OPT). Use 0, 1, or 2)
 endif
 
-.PHONY: test test-both test-all clean
+.PHONY: test test-all clean
 
 test:
 	@echo Testing OPT=$(OPT) against $(EXPECTED_DIR)
