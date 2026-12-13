@@ -1,3 +1,5 @@
+import sys
+
 def optimize(inlines, optimize):
     lines = []
     for line in inlines:
@@ -9,6 +11,7 @@ def optimize(inlines, optimize):
         return(lines)
     cleanlines = rem_repeat(lines)
     oplines = conds(cleanlines)
+    ssalines = ssa(oplines)
     return(oplines)
 
 def rem_repeat(lines):
@@ -137,3 +140,37 @@ def conds(lines):
             retlines.append(line)
         ind += 1
     return(retlines)
+
+def ssa_helper(var, seen, op="update"):
+    try:
+        test = seen[var]
+    except KeyError:
+        sys.exit(f"Error! Variable ${var} is not defined!")
+    if (op == "update"):
+        if var in seen:
+            seen[var] += 1
+        else:
+            seen[var] = 0
+    newvar = var + "_" + str(seen[var])
+    return(newvar)
+
+def ssa(lines):
+    import re
+    ssalines = []
+    seen = {}
+    if any(line.split()[0] in ("if", "elif", "else", "endcond", "loop", "endloop") for line in lines):
+        return(lines)
+    for line in lines:
+        if match := re.fullmatch(r"input\s+([A-Za-z_][A-Za-z0-9_]*)", line):
+            dest = ssa_helper(match.group(1), seen)
+            line = "input " + dest
+        elif match := re.fullmatch(r"var\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)", line):
+            dest, rhs = match.groups()
+            rhs = re.sub(r"\b[A-Za-z_][A-Za-z0-9_]*\b", lambda m: ssa_helper(m.group(), seen, "read"), rhs)
+            dest = ssa_helper(dest, seen)
+            line = "var " + dest + " = " + rhs
+        elif match := re.fullmatch(r'(disp\s+(?:".*"\s+)?)([A-Za-z_][A-Za-z0-9_]*)', line):
+            prefix, var = match.groups()
+            line = prefix + ssa_helper(var, seen, "read")
+        ssalines.append(line)
+    return(ssalines)

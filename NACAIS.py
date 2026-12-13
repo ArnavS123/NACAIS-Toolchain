@@ -221,7 +221,7 @@ def identify_instr(line, retvars=False, bypass=False, op_bypass=False) -> str:
         if var_name2 in vars:
             var_value = vars[var_name2]
         elif op_bypass == True:
-            return("assign", None, None, None)
+            return("assign", None, var_name, var_name2)
         else:
             print(f"Error: Variable '{var_name2}' not defined.")
             sys.exit(1)
