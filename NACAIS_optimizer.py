@@ -246,6 +246,13 @@ def de_ssa(lines):
         retlines.append(line)
     return(retlines)
 
+def CPF_helper(op, constants):
+    import re
+    if re.fullmatch(r"-?\d+", op):
+        return(int(op))
+    else:
+        return(constants.get(op))
+
 def CPF(lines):
     import re
     from NACAIS import operate
@@ -255,30 +262,24 @@ def CPF(lines):
         return(lines)
     if any(line == "stop" for line in lines[:-1]):
         return(lines)
-
-    def value(op):
-        if re.fullmatch(r"-?\d+", op):
-            return(int(op))
-        else:
-            return(constants.get(op))
-
     for line in lines:
         if match := re.fullmatch(r"var\s+([A-Za-z_]\w*)\s*=\s*(.+)", line):
             dest, rhs = match.groups()
             result = None
             if match_phi := re.fullmatch(r"phi\((.+)\)", rhs):
-                args = [value(arg.strip()) for arg in match_phi.group(1).split(",")]
+                args = [CPF_helper(arg.strip(), constants) for arg in match_phi.group(1).split(",")]
                 if args[0] is not None and all(arg == args[0] for arg in args):
                     constants[dest] = args[0]
                 retlines.append(line)
                 continue
             if match_op := re.fullmatch(r"([A-Za-z_]\w*|-?\d+)\s*(<<|>>|[+\-*&|^])\s*([A-Za-z_]\w*|-?\d+)", rhs):
                 op1, op, op2 = match_op.groups()
-                val1, val2 = value(op1), value(op2)
+                val1 = CPF_helper(op1, constants)
+                val2 = CPF_helper(op2, constants)
                 if val1 is not None and val2 is not None:
                     result, _ = operate(val1, val2, op)
             else:
-                result = value(rhs)
+                result = CPF_helper(rhs, constants)
             if result is not None:
                 constants[dest] = result
                 line = "var " + dest + " = " + str(result)
@@ -288,11 +289,11 @@ def CPF(lines):
 def CSE(lines):
     import re
     retlines = []
-    expressions = {}
+    exprs = {}
     aliases = {}
     last_defs = {}
     phi_vars = set()
-    saved_expressions = {}
+    saved_exprs = {}
     saved_aliases = {}
     if any(line.split()[0] in ("loop", "endloop") for line in lines):
         return(lines)
@@ -307,10 +308,10 @@ def CSE(lines):
     for line in lines:
         keyword = line.split()[0]
         if keyword == "if":
-            saved_expressions = expressions.copy()
+            saved_exprs = exprs.copy()
             saved_aliases = aliases.copy()
         elif keyword in ("elif", "else", "endcond"):
-            expressions = saved_expressions.copy()
+            exprs = saved_exprs.copy()
             aliases = saved_aliases.copy()
         if keyword in ("if", "elif"):
             condition = line.split(maxsplit=1)[1]
@@ -327,11 +328,11 @@ def CSE(lines):
                 if op in ("+", "*", "&", "|", "^"):
                     op1, op2 = sorted((op1, op2))
                 expr = (op1, op, op2)
-                if expr in expressions and dest not in phi_vars:
-                    aliases[dest] = expressions[expr]
+                if expr in exprs and dest not in phi_vars:
+                    aliases[dest] = exprs[expr]
                     continue
                 if last_defs[dest.rsplit("_", 1)[0]] == dest:
-                    expressions[expr] = dest
+                    exprs[expr] = dest
             line = "var " + dest + " = " + rhs
         elif match := re.fullmatch(r'(disp\s+(?:".*"\s+)?)([A-Za-z_]\w*)', line):
             prefix, var = match.groups()
