@@ -1,0 +1,12 @@
+addi x0, x7, 15
+mul  x1, x0, x0
+addi x1, x1, 8
+addi x2, x7, 0
+addi x3, x7, 1
+lc_loop_1:
+beq  x3, x1, lc_done_1
+add  x2, x2, x3
+add  x3, x2, x3
+jal  x7, lc_loop_1
+lc_done_1:
+halt

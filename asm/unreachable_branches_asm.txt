@@ -1,0 +1,2 @@
+addi x0, x7, 30
+halt

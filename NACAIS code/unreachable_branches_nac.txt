@@ -1,0 +1,16 @@
+var a = 10
+var b = 5
+var result = 0
+
+if a < b
+var result = 10
+endcond
+elif a == b
+var result = 20
+endcond
+else
+var result = 30
+endcond
+
+disp result
+stop

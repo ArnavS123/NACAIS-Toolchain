@@ -1,0 +1,15 @@
+var seed = 15
+var target = seed * seed
+var target = target + 8
+
+var a = 0
+var b = 1
+
+loop until b == target
+var a = a + b
+var b = a + b
+endloop
+
+disp "a: " a
+disp "b: " b
+stop
